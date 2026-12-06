@@ -119,6 +119,7 @@
       const safeTitle = title.replace(/'/g, "\\'");
       const safeDesc = desc.replace(/'/g, "\\'");
       const safePlaceholder = placeholderLabel.replace(/'/g, "\\'");
+      const safeUrl = url.replace(/'/g, "\\'");
       return `
         <div class="tool-card">
           <div>
@@ -127,8 +128,8 @@
             <p>${desc}</p>
           </div>
           <div>
-            <button class="link-btn" onclick="window.open('${url}', '_blank')">पोर्टल उघडा</button>
-            <button class="action-btn" onclick="openServicePanel('${safeTitle}', '${safeDesc}', '${safePlaceholder}')">Apply Now (₹15)</button>
+            <button class="link-btn" onclick="window.open('${safeUrl}', '_blank')">पोर्टल उघडा</button>
+            <button class="action-btn" onclick="openServicePanel('${safeTitle}', '${safeDesc}', '${safePlaceholder}', '${safeUrl}')">Apply Now (₹15)</button>
           </div>
         </div>
       `;
@@ -145,7 +146,7 @@
           <h4 class="section-title">Farmer Services (शेतकरी सेवा)</h4>
           <div class="tool-grid">
             ${renderCard("Farmer Card PDF", "शेतकरी ओळखपत्र / Farmer Card PDF सेवा.", "https://agristack.gov.in/", "Farmer ID / संदर्भ क्रमांक")}
-            ${renderCard("MH AgriStack PDF", "महाराष्ट्र शेतकरी नोंदणी व AgriStack PDF सेवा.", "https://mhagristack.gov.in/", "MH शेतकरी नोंदणी क्रमांक")}
+            ${renderCard("MH AgriStack PDF", "महाराष्ट्र शेतकरी नोंदणी व AgriStack PDF सेवा.", "https://mhfr.agristack.gov.in/", "MH शेतकरी नोंदणी क्रमांक")}
             ${renderCard("UP AgriStack PDF", "उत्तर प्रदेश AgriStack PDF सेवा.", "https://agristack.gov.in/", "UP संदर्भ क्रमांक")}
             ${renderCard("ASSAM AgriStack PDF", "आसाम AgriStack PDF सेवा.", "https://agristack.gov.in/", "Assam संदर्भ क्रमांक")}
           </div>
@@ -154,20 +155,20 @@
           <div class="tool-grid">
             ${renderCard("e Aadhaar PDF", "ई-आधार PDF डाउनलोड सेवा.", "https://myaadhaar.uidai.gov.in/", "संदर्भ / EID क्रमांक")}
             ${renderCard("Aadhaar Pvc Instant", "आधार PVC कार्ड लेआउट व प्रिंट सेवा.", "https://myaadhaar.uidai.gov.in/", "संदर्भ क्रमांक")}
-            ${renderCard("Aadhaar To Pan S1", "आधारवरून PAN तपशील / पडताळणी सेवा.", "https://www.onlineservices.nsdl.com/paam/MPAN.html", "PAN / संदर्भ क्रमांक")}
+            ${renderCard("Aadhaar To Pan S1", "आधारवरून e-PAN / PAN सेवा.", "https://eportal.incometax.gov.in/iec/foservices/#/pre-login/instant-e-pan/getNewEpan", "PAN / संदर्भ क्रमांक")}
             ${renderCard("Pan To Aadhar", "PAN व आधार लिंक स्थिती / सेवा.", "https://eportal.incometax.gov.in/iec/foservices/#/pre-login/bl-link-aadhaar", "PAN / संदर्भ क्रमांक")}
           </div>
 
           <h4 class="section-title">PAN Card Services (पॅन कार्ड सेवा)</h4>
           <div class="tool-grid">
-            ${renderCard("Aadhar to Pan Number Find", "आधारद्वारे PAN क्रमांक शोधण्याची सेवा.", "https://www.onlineservices.nsdl.com/paam/MPAN.html", "संदर्भ / अर्जाचा क्रमांक")}
-            ${renderCard("Aadhar to Pan Number Find 1", "PAN क्रमांक शोधण्याची पर्यायी सेवा.", "https://www.onlineservices.nsdl.com/paam/MPAN.html", "संदर्भ / अर्जाचा क्रमांक")}
-            ${renderCard("Mobile To Pan Find", "मोबाईलद्वारे PAN तपशील शोधण्याची सेवा.", "https://www.onlineservices.nsdl.com/paam/MPAN.html", "PAN / संदर्भ क्रमांक")}
-            ${renderCard("Pan Details Find", "PAN कार्ड तपशील पडताळणी सेवा.", "https://www.onlineservices.nsdl.com/paam/MPAN.html", "PAN क्रमांक")}
-            ${renderCard("Pan Advance Print", "PAN कार्ड प्रिंट लेआउट सेवा.", "https://www.onlineservices.nsdl.com/paam/MPAN.html", "PAN क्रमांक")}
-            ${renderCard("Pan To Aadhaar Number", "PAN वरून आधार लिंक तपशील सेवा.", "https://eportal.incometax.gov.in/iec/foservices/#/pre-login/bl-link-aadhaar", "PAN क्रमांक")}
+            ${renderCard("Aadhar to Pan Number Find", "आधार / e-PAN सेवा पोर्टल.", "https://eportal.incometax.gov.in/iec/foservices/#/pre-login/instant-e-pan/getNewEpan", "संदर्भ / अर्जाचा क्रमांक")}
+            ${renderCard("Aadhar to Pan Number Find 1", "Protean e-PAN डाउनलोड सेवा.", "https://onlineservices.proteantech.in/paam/requestAndDownloadEPAN.html", "संदर्भ / अर्जाचा क्रमांक")}
+            ${renderCard("Mobile To Pan Find", "Protean PAN सेवा पोर्टल.", "https://onlineservices.proteantech.in/paam/endUserRegisterContact.html", "PAN / संदर्भ क्रमांक")}
+            ${renderCard("Pan Details Find", "PAN तपशील / e-Filing पोर्टल.", "https://eportal.incometax.gov.in/", "PAN क्रमांक")}
+            ${renderCard("Pan Advance Print", "Protean e-PAN डाउनलोड पोर्टल.", "https://onlineservices.proteantech.in/paam/requestAndDownloadEPAN.html", "PAN क्रमांक")}
+            ${renderCard("Pan To Aadhaar Number", "PAN व आधार लिंक पोर्टल.", "https://eportal.incometax.gov.in/iec/foservices/#/pre-login/bl-link-aadhaar", "PAN क्रमांक")}
             ${renderCard("Pan to GST Find", "PAN वरून GST तपशील शोधण्याची सेवा.", "https://services.gst.gov.in/services/searchtp", "PAN / GST क्रमांक")}
-            ${renderCard("Pan Manual Print", "मॅन्युअल PAN कार्ड प्रिंट लेआउट सेवा.", "https://www.onlineservices.nsdl.com/paam/MPAN.html", "PAN क्रमांक")}
+            ${renderCard("Pan Manual Print", "मॅन्युअल PAN कार्ड प्रिंट लेआउट सेवा.", "https://onlineservices.proteantech.in/paam/requestAndDownloadEPAN.html", "PAN क्रमांक")}
           </div>
 
           <h4 class="section-title">Voter Services (मतदार सेवा)</h4>
@@ -234,15 +235,17 @@
       }
     }
 
-    function openServicePanel(serviceTitle, desc, placeholderLabel) {
+    function openServicePanel(serviceTitle, desc, placeholderLabel, portalUrl) {
       const panel = document.getElementById("servicePanel");
       panel.style.display = "block";
       panel.innerHTML = `
-        <h4>${serviceTitle} — सेवा पूर्ण करा (₹15)</h4>
+        <h4>${serviceTitle} — आधार व तपशील नोंदणी (₹15)</h4>
         <p>${desc}</p>
+        <input type="text" id="aadhaarInput" maxlength="12" inputmode="numeric" placeholder="१२ अंकी आधार क्रमांक टाका (पर्यायी / पडताळणीसाठी)" />
         <input type="text" id="refInput" placeholder="${placeholderLabel} टाका" />
         <input type="text" id="mobileInput" placeholder="ग्राहकाचा मोबाईल नंबर" />
-        <button class="action-btn" onclick="confirmServiceFee('${serviceTitle.replace(/'/g, "\\'")}')">सेवा पूर्ण व ₹15 कपात करा</button>
+        <button class="link-btn" onclick="window.open('${portalUrl.replace(/'/g, "\\'")}', '_blank')">१. अधिकृत पोर्टल उघडा (OTP साठी)</button>
+        <button class="action-btn" onclick="confirmServiceFee('${serviceTitle.replace(/'/g, "\\'")}')">२. सेवा पूर्ण व ₹15 कपात करा</button>
         <p id="panelStatus" class="status-msg"></p>
       `;
       panel.scrollIntoView({ behavior: "smooth" });
@@ -250,16 +253,25 @@
 
     async function confirmServiceFee(serviceTitle) {
       const statusEl = document.getElementById("panelStatus");
+      const aadhaarDigits = document.getElementById("aadhaarInput").value.replace(/\D/g, "");
       const refVal = document.getElementById("refInput").value.trim();
       const custMob = document.getElementById("mobileInput").value.trim();
-      if (!refVal) {
+
+      if (aadhaarDigits && aadhaarDigits.length !== 12) {
         statusEl.style.color = "#dc2626";
-        statusEl.innerText = "कृपया संदर्भ / ओळख क्रमांक टाका.";
+        statusEl.innerText = "आधार क्रमांक १२ अंकांचा असावा (किंवा रिकामा ठेवा).";
         return;
       }
-      const paid = await deductWallet(`${serviceTitle} (${refVal})`, statusEl);
+      if (!refVal && !aadhaarDigits) {
+        statusEl.style.color = "#dc2626";
+        statusEl.innerText = "कृपया संदर्भ क्रमांक किंवा १२ अंकी आधार क्रमांक टाका.";
+        return;
+      }
+
+      const maskedRef = refVal || (aadhaarDigits ? "Aadhaar-XXXX" + aadhaarDigits.slice(-4) : "");
+      const paid = await deductWallet(`${serviceTitle} (${maskedRef})`, statusEl);
       if (paid) {
-        statusEl.innerText = `${serviceTitle} पूर्ण झाली! (संदर्भ: ${refVal}${custMob ? ", मोबाईल: " + custMob : ""}) — वॉलेटमधून ₹15 वजा केले.`;
+        statusEl.innerText = `${serviceTitle} पूर्ण झाली! (संदर्भ: ${maskedRef}${custMob ? ", मोबाईल: " + custMob : ""}) — वॉलेटमधून ₹15 वजा केले.`;
       }
     }
 
