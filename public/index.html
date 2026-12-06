@@ -4,10 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Digital Seva Wallet Portal</title>
+  <!-- खऱ्या PDF प्रक्रियेसाठी आवश्यक लायब्ररी -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     body { margin: 0; font-family: sans-serif; background: #f1f5f9; color: #0f172a; }
     .auth-box { max-width: 380px; margin: 60px auto; background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
-    input, button { width: 100%; padding: 10px; margin: 8px 0; border-radius: 6px; border: 1px solid #cbd5e1; box-sizing: border-box; }
+    input, button, select { width: 100%; padding: 10px; margin: 8px 0; border-radius: 6px; border: 1px solid #cbd5e1; box-sizing: border-box; }
     button { background: #1d4ed8; color: #fff; border: none; font-weight: bold; cursor: pointer; }
     button.action-btn { width: auto; background: #15803d; padding: 10px 16px; }
     button.demo-btn { width: auto; background: #0369a1; margin: 0; padding: 8px 12px; }
@@ -18,7 +21,12 @@
     .topbar { background: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; gap: 10px; }
     .wallet-badge { background: #dcfce7; color: #166534; padding: 8px 14px; border-radius: 8px; font-weight: bold; }
     .content { padding: 20px; }
+    .tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 12px; }
+    .tool-card { background: #fff; padding: 18px; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+    .tool-card h4 { margin-top: 0; color: #1e293b; }
     .status-msg { margin-top: 12px; font-weight: bold; }
+    .preview-box { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .preview-box a { display: inline-block; background: #1d4ed8; color: #fff; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 13px; margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -49,7 +57,7 @@
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
           <span class="wallet-badge">Wallet: ₹<span id="walletBalance">0</span></span>
           <button class="demo-btn" onclick="addDemoBalance()">Demo +₹100</button>
-          <button style="width:auto; margin:0;" onclick="alert('टप्पा ३ मध्ये Razorpay जोडणार आहोत.')">Add Wallet</button>
+          <button style="width:auto; margin:0;" onclick="alert('पुढील टप्प्यात Razorpay जोडणार आहोत.')">Add Wallet</button>
         </div>
       </header>
       <div class="content" id="mainContent">
@@ -60,6 +68,10 @@
   </div>
 
   <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
     let isRegister = false;
     let currentUser = null;
 
@@ -122,18 +134,35 @@
       }
       if (sec === "pdf") {
         box.innerHTML = `
-          <h3>PDF टूल्स</h3>
-          <p>PDF Merge / Resize प्रक्रिया पूर्ण करा (प्रति सेवा ₹15).</p>
-          <button class="action-btn" onclick="useService('PDF टूल्स')">PDF टूल वापरा (₹15 कपात)</button>
-          <p id="serviceStatus" class="status-msg"></p>
+          <h3>PDF टूल्स (प्रति सेवा ₹15)</h3>
+          <div class="tool-grid">
+            <div class="tool-card">
+              <h4>१. PDF Merge (एकाधिक PDF एकत्र करा)</h4>
+              <p>दोन किंवा अधिक PDF फाईल्स निवडा:</p>
+              <input type="file" id="mergeFiles" accept="application/pdf" multiple />
+              <button class="action-btn" onclick="runPdfMerge()">PDF एकत्र करा व डाउनलोड करा (₹15)</button>
+              <p id="mergeStatus" class="status-msg"></p>
+            </div>
+
+            <div class="tool-card">
+              <h4>२. PDF ते प्रतिमा (PDF to Image)</h4>
+              <p>फोटो बनवण्यासाठी एक PDF फाईल निवडा:</p>
+              <input type="file" id="imgPdfFile" accept="application/pdf" />
+              <select id="imgFormat">
+                <option value="image/png">PNG प्रतिमा</option>
+                <option value="image/jpeg">JPEG प्रतिमा</option>
+              </select>
+              <button class="action-btn" onclick="runPdfToImage()">प्रतिमा तयार करा (₹15)</button>
+              <p id="imgStatus" class="status-msg"></p>
+              <div id="imgOutput" class="preview-box"></div>
+            </div>
+          </div>
         `;
       }
     }
 
-    async function useService(serviceName) {
-      const statusEl = document.getElementById("serviceStatus");
-      if (!currentUser) return;
-
+    async function deductWallet(serviceName, statusEl) {
+      if (!currentUser) return false;
       const res = await fetch("/api/deduct", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -143,12 +172,106 @@
       if (!res.ok) {
         statusEl.style.color = "#dc2626";
         statusEl.innerText = data.message;
-        return;
+        return false;
       }
       currentUser.wallet = data.wallet;
       document.getElementById("walletBalance").innerText = currentUser.wallet;
       statusEl.style.color = "#15803d";
       statusEl.innerText = data.message;
+      return true;
+    }
+
+    async function useService(serviceName) {
+      const statusEl = document.getElementById("serviceStatus");
+      await deductWallet(serviceName, statusEl);
+    }
+
+    async function runPdfMerge() {
+      const statusEl = document.getElementById("mergeStatus");
+      const files = document.getElementById("mergeFiles").files;
+      if (!files || files.length < 2) {
+        statusEl.style.color = "#dc2626";
+        statusEl.innerText = "कृपया एकत्र करण्यासाठी किमान २ PDF फाईल्स निवडा.";
+        return;
+      }
+      if (currentUser.wallet < 15) {
+        statusEl.style.color = "#dc2626";
+        statusEl.innerText = "वॉलेटमध्ये पुरेसा बॅलन्स नाही (किमान ₹15 आवश्यक).";
+        return;
+      }
+
+      try {
+        statusEl.style.color = "#0369a1";
+        statusEl.innerText = "PDF फाईल्स एकत्र करत आहे...";
+        const mergedPdf = await PDFLib.PDFDocument.create();
+        for (const file of files) {
+          const bytes = await file.arrayBuffer();
+          const pdf = await PDFLib.PDFDocument.load(bytes);
+          const pages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+          pages.forEach((p) => mergedPdf.addPage(p));
+        }
+        const mergedBytes = await mergedPdf.save();
+        const paid = await deductWallet("PDF Merge", statusEl);
+        if (!paid) return;
+
+        const blob = new Blob([mergedBytes], { type: "application/pdf" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "merged_document.pdf";
+        link.click();
+      } catch (err) {
+        statusEl.style.color = "#dc2626";
+        statusEl.innerText = "PDF प्रक्रिया करताना त्रुटी आली: " + err.message;
+      }
+    }
+
+    async function runPdfToImage() {
+      const statusEl = document.getElementById("imgStatus");
+      const outEl = document.getElementById("imgOutput");
+      const file = document.getElementById("imgPdfFile").files[0];
+      const format = document.getElementById("imgFormat").value;
+      outEl.innerHTML = "";
+
+      if (!file) {
+        statusEl.style.color = "#dc2626";
+        statusEl.innerText = "कृपया आधी PDF फाईल निवडा.";
+        return;
+      }
+      if (currentUser.wallet < 15) {
+        statusEl.style.color = "#dc2626";
+        statusEl.innerText = "वॉलेटमध्ये पुरेसा बॅलन्स नाही (किमान ₹15 आवश्यक).";
+        return;
+      }
+
+      try {
+        statusEl.style.color = "#0369a1";
+        statusEl.innerText = "PDF पानांची प्रतिमा तयार करत आहे...";
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+        const paid = await deductWallet("PDF ते प्रतिमा", statusEl);
+        if (!paid) return;
+
+        const ext = format === "image/jpeg" ? "jpg" : "png";
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          const page = await pdf.getPage(pageNum);
+          const viewport = page.getViewport({ scale: 2.0 });
+          const canvas = document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+
+          const dataUrl = canvas.toDataURL(format, 0.9);
+          const a = document.createElement("a");
+          a.href = dataUrl;
+          a.download = `page_${pageNum}.${ext}`;
+          a.innerText = `पान ${pageNum} डाउनलोड करा (.${ext})`;
+          outEl.appendChild(a);
+        }
+      } catch (err) {
+        statusEl.style.color = "#dc2626";
+        statusEl.innerText = "PDF प्रतिमा बनवताना त्रुटी आली: " + err.message;
+      }
     }
 
     async function addDemoBalance() {
