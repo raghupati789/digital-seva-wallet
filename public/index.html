@@ -33,6 +33,16 @@
     .preview-box { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 10px; }
     .preview-box a { display: inline-block; background: #1d4ed8; color: #fff; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 13px; }
     .panel-box { background: #fff; padding: 18px; border-radius: 10px; border: 1px solid #cbd5e1; margin-top: 18px; }
+    .card-preview { margin-top: 16px; width: 380px; max-width: 100%; border: 2px solid #1e293b; border-radius: 12px; padding: 16px; background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1d4ed8; padding-bottom: 8px; margin-bottom: 12px; }
+    .card-header strong { color: #1d4ed8; font-size: 15px; }
+    .card-row { margin: 6px 0; font-size: 14px; }
+    .card-footer { margin-top: 12px; padding-top: 8px; border-top: 1px dashed #94a3b8; font-size: 12px; color: #475569; display: flex; justify-content: space-between; }
+    @media print {
+      body * { visibility: hidden; }
+      #generatedCardArea, #generatedCardArea * { visibility: visible; }
+      #generatedCardArea { position: left; left: 0; top: 0; width: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -239,20 +249,24 @@
       const panel = document.getElementById("servicePanel");
       panel.style.display = "block";
       panel.innerHTML = `
-        <h4>${serviceTitle} — आधार व तपशील नोंदणी (₹15)</h4>
+        <h4>${serviceTitle} — कार्ड तयार करा व तपशील नोंदवा (₹15)</h4>
         <p>${desc}</p>
-        <input type="text" id="aadhaarInput" maxlength="12" inputmode="numeric" placeholder="१२ अंकी आधार क्रमांक टाका (पर्यायी / पडताळणीसाठी)" />
+        <input type="text" id="holderNameInput" placeholder="ग्राहकाचे पूर्ण नाव टाका" />
+        <input type="text" id="aadhaarInput" maxlength="12" inputmode="numeric" placeholder="१२ अंकी आधार क्रमांक टाका (पर्यायी)" />
         <input type="text" id="refInput" placeholder="${placeholderLabel} टाका" />
         <input type="text" id="mobileInput" placeholder="ग्राहकाचा मोबाईल नंबर" />
-        <button class="link-btn" onclick="window.open('${portalUrl.replace(/'/g, "\\'")}', '_blank')">१. अधिकृत पोर्टल उघडा (OTP साठी)</button>
-        <button class="action-btn" onclick="confirmServiceFee('${serviceTitle.replace(/'/g, "\\'")}')">२. सेवा पूर्ण व ₹15 कपात करा</button>
+        <button class="link-btn" onclick="window.open('${portalUrl.replace(/'/g, "\\'")}', '_blank')">१. अधिकृत पोर्टल उघडा</button>
+        <button class="action-btn" onclick="generateServiceCard('${serviceTitle.replace(/'/g, "\\'")}')">२. कार्ड जनरेट करा व ₹15 कपात करा</button>
         <p id="panelStatus" class="status-msg"></p>
+        <div id="generatedCardArea"></div>
       `;
       panel.scrollIntoView({ behavior: "smooth" });
     }
 
-    async function confirmServiceFee(serviceTitle) {
+    async function generateServiceCard(serviceTitle) {
       const statusEl = document.getElementById("panelStatus");
+      const cardArea = document.getElementById("generatedCardArea");
+      const holderName = document.getElementById("holderNameInput").value.trim() || "ग्राहक";
       const aadhaarDigits = document.getElementById("aadhaarInput").value.replace(/\D/g, "");
       const refVal = document.getElementById("refInput").value.trim();
       const custMob = document.getElementById("mobileInput").value.trim();
@@ -264,15 +278,39 @@
       }
       if (!refVal && !aadhaarDigits) {
         statusEl.style.color = "#dc2626";
-        statusEl.innerText = "कृपया संदर्भ क्रमांक किंवा १२ अंकी आधार क्रमांक टाका.";
+        statusEl.innerText = "कृपया संदर्भ / ओळख क्रमांक किंवा १२ अंकी आधार क्रमांक टाका.";
+        return;
+      }
+      if (currentUser.wallet < 15) {
+        statusEl.style.color = "#dc2626";
+        statusEl.innerText = "वॉलेटमध्ये पुरेसा बॅलन्स नाही (किमान ₹15 आवश्यक).";
         return;
       }
 
       const maskedRef = refVal || (aadhaarDigits ? "Aadhaar-XXXX" + aadhaarDigits.slice(-4) : "");
       const paid = await deductWallet(`${serviceTitle} (${maskedRef})`, statusEl);
-      if (paid) {
-        statusEl.innerText = `${serviceTitle} पूर्ण झाली! (संदर्भ: ${maskedRef}${custMob ? ", मोबाईल: " + custMob : ""}) — वॉलेटमधून ₹15 वजा केले.`;
-      }
+      if (!paid) return;
+
+      const dateStr = new Date().toLocaleDateString("en-IN");
+      cardArea.innerHTML = `
+        <div class="card-preview" id="printableCard">
+          <div class="card-header">
+            <strong>${serviceTitle}</strong>
+            <span>₹15</span>
+          </div>
+          <div class="card-row"><strong>नाव:</strong> ${holderName}</div>
+          <div class="card-row"><strong>संदर्भ / क्रमांक:</strong> ${maskedRef}</div>
+          <div class="card-row"><strong>मोबाईल:</strong> ${custMob || "—"}</div>
+          <div class="card-footer">
+            <span>${currentUser.shopName}</span>
+            <span>दिनांक: ${dateStr}</span>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <button class="action-btn" onclick="window.print()">कार्ड प्रिंट / PDF सेव्ह करा</button>
+        </div>
+      `;
+      statusEl.innerText = `${serviceTitle} कार्ड तयार झाले व वॉलेटमधून ₹15 वजा केले.`;
     }
 
     async function deductWallet(serviceName, statusEl) {
